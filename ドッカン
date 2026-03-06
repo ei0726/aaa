@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Dot-Style Puzzle</title>
+    <style>
+        body { background: #222; color: white; text-align: center; font-family: sans-serif; }
+        canvas { background: #333; border: 4px solid #555; touch-action: none; cursor: pointer; }
+        .stats { font-size: 20px; margin: 10px; }
+    </style>
+</head>
+<body>
+    <div class="stats">ダメージ: <span id="damage">0</span></div>
+    <canvas id="gameCanvas" width="350" height="450"></canvas>
+    <p>同じ色の玉をなぞって繋げよう！</p>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const damageEl = document.getElementById("damage");
+
+        const ROWS = 6;
+        const COLS = 5;
+        const SIZE = 60;
+        const COLORS = ["#ff4b2b", "#33ccff", "#77ff33", "#ff33ff", "#ffcc00"]; // 属性色
+        
+        let board = [];
+        let selectedOrbs = [];
+        let isDragging = false;
+        let totalDamage = 0;
+
+        // ボードの初期化
+        function initBoard() {
+            for (let r = 0; r < ROWS; r++) {
+                board[r] = [];
+                for (let c = 0; c < COLS; c++) {
+                    board[r][c] = { x: c * SIZE + 40, y: r * SIZE + 60, color: COLORS[Math.floor(Math.random() * COLORS.length)] };
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    let orb = board[r][c];
+                    ctx.beginPath();
+                    ctx.arc(orb.x, orb.y, 25, 0, Math.PI * 2);
+                    ctx.fillStyle = orb.color;
+                    ctx.fill();
+                    // 選択中のハイライト
+                    if (selectedOrbs.includes(orb)) {
+                        ctx.strokeStyle = "white";
+                        ctx.lineWidth = 4;
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        canvas.addEventListener("mousedown", (e) => {
+            isDragging = true;
+            selectedOrbs = [];
+            checkOrb(e.offsetX, e.offsetY);
+        });
+
+        canvas.addEventListener("mousemove", (e) => {
+            if (isDragging) checkOrb(e.offsetX, e.offsetY);
+        });
+
+        canvas.addEventListener("mouseup", () => {
+            isDragging = false;
+            if (selectedOrbs.length >= 2) {
+                totalDamage += selectedOrbs.length * 100;
+                damageEl.innerText = totalDamage;
+                // 消えた玉を新しい色に更新（簡易版）
+                selectedOrbs.forEach(orb => {
+                    orb.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+                });
+            }
+            selectedOrbs = [];
+            draw();
+        });
+
+        function checkOrb(mx, my) {
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    let orb = board[r][c];
+                    let dist = Math.hypot(orb.x - mx, orb.y - my);
+                    if (dist < 25) {
+                        if (selectedOrbs.length === 0 || 
+                           (selectedOrbs[selectedOrbs.length - 1].color === orb.color && !selectedOrbs.includes(orb))) {
+                            selectedOrbs.push(orb);
+                            draw();
+                        }
+                    }
+                }
+            }
+        }
+
+        initBoard();
+        draw();
+    </script>
+</body>
+</html>
